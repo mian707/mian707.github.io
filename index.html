@@ -594,6 +594,26 @@
     .phd-node:focus-visible { outline: 3px solid white; outline-offset: 5px; }
     @media(max-height:780px) { .phd-node { width: 236px; height: 214px; padding: 1rem; } .phd-illustration { height: 120px; } }
     @media(prefers-reduced-motion:reduce) { .phd-project:not([hidden]) { animation: none; } }
+
+    @media (max-width: 991px) {
+      .hero-scroll, .hero-stage { height: 100svh; }
+      .hero-scroll.scrub { height: 500svh; }
+      .hero-scroll.scrub .band, .hero-scroll.scrub .band.at-bottom { align-items: flex-end; padding: 0 0 max(7svh,env(safe-area-inset-bottom)); }
+      .hero-scroll.scrub .band-inner { width: 100%; max-width: 680px; padding-inline: 6vw; }
+      .hero-scroll.scrub h1 { font-size: clamp(2.5rem,9vw,4rem); }
+      .hero-scroll.scrub .role { font-size: .95rem; }
+      .hero-scroll.scrub .band-title { font-size: clamp(1.55rem,6.5vw,2.3rem); }
+      .hero-scroll.scrub .band-body { font-size: .92rem; line-height: 1.55; }
+      .hero-scroll.scrub .band-kicker { font-size: .7rem; margin-bottom: .65rem; }
+      .hero-scroll.scrub .band::before { background: linear-gradient(transparent 40%,rgba(6,25,35,.35) 65%,#061923 100%); }
+      .hero-scroll.scrub .scroll-cue { bottom: 1.5svh; }
+    }
+    @media (max-width: 991px) and (orientation: landscape) {
+      .hero-scroll.scrub .band-inner { max-width: 58%; }
+      .hero-scroll.scrub .band-title { font-size: 1.5rem; }
+      .hero-scroll.scrub .band-body { font-size: .8rem; }
+      .hero-scroll.scrub h1 { font-size: 2rem; }
+    }
   </style>
 </head>
 
@@ -1057,8 +1077,9 @@
       const ring   = hero.querySelector('.hero-ring circle');
       const ctx    = canvas.getContext('2d', { alpha: false });
 
-      const FRAME_COUNT = 240;
-      const frameUrl = i => 'assets/hero-1002/f' + String(i).padStart(3, '0') + '.webp';
+      const mobileSequence = matchMedia('(max-width: 991px)').matches;
+      const FRAME_COUNT = mobileSequence ? 120 : 240;
+      const frameUrl = i => (mobileSequence ? 'assets/hero-mobile/f' : 'assets/hero-1002/f') + String(i).padStart(3, '0') + '.webp';
       const images = new Array(FRAME_COUNT);
 
       const bands = [...hero.querySelectorAll('.band')].map(el => {
@@ -1073,7 +1094,7 @@
       };
 
       function heroProgress() {
-        const range = hero.offsetHeight - window.innerHeight;
+        const range = hero.offsetHeight - stage.clientHeight;
         if (range <= 0) return 0;
         return clamp(-hero.getBoundingClientRect().top / range, 0, 1);
       }
@@ -1083,9 +1104,12 @@
       function paint(img, alpha) {
         ctx.globalAlpha = alpha;
         const cw = canvas.width, ch = canvas.height;
-        const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+        const portrait = mobileSequence && ch > cw;
+        ctx.fillStyle = '#061923';
+        ctx.fillRect(0, 0, cw, ch);
+        const scale = portrait ? cw / img.naturalWidth : Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
         const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-        ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+        ctx.drawImage(img, (cw - w) / 2, portrait ? ch * .19 : (ch - h) / 2, w, h);
         ctx.globalAlpha = 1;
       }
 
@@ -1099,7 +1123,7 @@
       }
 
       function sizeCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, mobileSequence ? 1.5 : 2);
         canvas.width  = Math.round(stage.clientWidth  * dpr);
         canvas.height = Math.round(stage.clientHeight * dpr);
         drawFrame(shownFrame < 0 ? 0 : shownFrame, true);
@@ -1168,7 +1192,7 @@
       function loadFrames() {
         return new Promise(resolve => {
           let done = 0, inFlight = 0, next = 0, failed = 0;
-          const CONCURRENCY = 6;
+          const CONCURRENCY = mobileSequence ? 3 : 6;
           function pump() {
             while (inFlight < CONCURRENCY && next < FRAME_COUNT) {
               const i = next++;
@@ -1189,10 +1213,9 @@
         });
       }
 
-      const small = window.matchMedia('(max-width: 991px)');
 
       function shouldScrub() {
-        return !prefersReducedMotion.matches && !small.matches;
+        return !!ctx && !prefersReducedMotion.matches && !navigator.connection?.saveData;
       }
 
       if (!shouldScrub()) {
