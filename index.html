@@ -605,7 +605,7 @@
       .hero-scroll.scrub .band-title { font-size: clamp(1.55rem,6.5vw,2.3rem); }
       .hero-scroll.scrub .band-body { font-size: .92rem; line-height: 1.55; }
       .hero-scroll.scrub .band-kicker { font-size: .7rem; margin-bottom: .65rem; }
-      .hero-scroll.scrub .band::before { background: linear-gradient(transparent 40%,rgba(6,25,35,.35) 65%,#061923 100%); }
+      .hero-scroll.scrub .band::before { background: linear-gradient(180deg,rgba(3,14,22,.08) 20%,rgba(3,14,22,.18) 40%,rgba(3,14,22,.72) 70%,rgba(3,14,22,.9) 100%); }
       .hero-scroll.scrub .scroll-cue { bottom: 1.5svh; }
     }
     @media (max-width: 991px) and (orientation: landscape) {
@@ -1104,12 +1104,11 @@
       function paint(img, alpha) {
         ctx.globalAlpha = alpha;
         const cw = canvas.width, ch = canvas.height;
-        const portrait = mobileSequence && ch > cw;
         ctx.fillStyle = '#061923';
         ctx.fillRect(0, 0, cw, ch);
-        const scale = portrait ? cw / img.naturalWidth : Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+        const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
         const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-        ctx.drawImage(img, (cw - w) / 2, portrait ? ch * .19 : (ch - h) / 2, w, h);
+        ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
         ctx.globalAlpha = 1;
       }
 
